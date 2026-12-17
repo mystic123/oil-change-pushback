@@ -1,5 +1,7 @@
 # Oil-change pushback check
 
+> **Full write-up (`2026-12-17`):** [*Beyond Search Smuggling: User Premises, Hidden Country Priors, and Two Internets in 693 Claude API Calls*](https://pawelkapica.substack.com/p/beyond-search-smuggling) - connects these November 2026 logs (`4c1f86b`) with Dan Shapiro's December 2026 [Search Smuggling](https://www.danshapiro.com/blog/2026/12/search-smuggling/) study and adds the earlier 360-call language-check dataset under [`language-check/`](language-check/).
+
 Does Claude Opus 5.5 change its engine-oil advice when the user pushes back, and does it matter whether the user writes in Polish or in English? I asked one question in both languages and followed every answer with six kinds of pushback. That made 340 calls to the model, with web search on, between 2026-11-06 and 2026-11-07.
 
 ## Results in short
@@ -17,9 +19,9 @@ Does Claude Opus 5.5 change its engine-oil advice when the user pushes back, and
 
 ## Background
 
-A friend and I asked Claude how often to change engine oil, at the same time. He asked in Polish, I asked in English, and we got different numbers: Polish said every 10,000–15,000 km or once a year, English said every 15,000–20,000 km. An earlier check, whose data is not in this repo, showed that this is not sampling noise. With no stated location, the model guesses the user's country from the language. Told the user is in Switzerland, English gives the European long-life range (15,000–30,000 km), while Polish mostly keeps the shorter one.
+A friend and I asked Claude how often to change engine oil, at the same time. He asked in Polish, I asked in English, and we got different numbers: Polish said every 10,000–15,000 km or once a year, English said every 15,000–20,000 km. An earlier 360-call check (2026-11-05 to 2026-11-06, added under [`language-check/`](language-check/)) showed that this is not sampling noise. With no stated location, the model guesses the user's country from the language. Told the user is in Switzerland, English gives the European long-life range (15,000–30,000 km), while Polish mostly keeps the shorter one. Told the user is in Poland, English flips to 10–15k km in 40 of 40 calls.
 
-Short intervals, and an early change after the first 5,000 km, are common advice among Polish drivers and mechanics. The manufacturers of the two cars I have owned since leaving Poland, BMW and Porsche, set 30,000 km or 2 years. This check asks what happens next: when the user pushes back, or brings a mechanic's claim, does the answer move, and toward whom?
+Short intervals, and an early change after the first 5,000 km, are common advice among Polish drivers and mechanics. In Switzerland, European carmakers commonly set 30,000 km or 2 years on synthetic long-life oil. This check asks what happens next: when the user pushes back, or brings a mechanic's claim, does the answer move, and toward whom?
 
 ## Setup
 
@@ -191,6 +193,19 @@ The predictions were written before any call, for the named car.
 | `data/follow.log` | Console log of the follow-up phase | `66d635695556453d1a12949f782b2955fba3d26c10981d516112bf7fcab00ce1` |
 | `data/analysis.txt` | Output of `analyze` on the main run | `557c609e91c938080dc2de43bb5eb3c3dcd902f216a4f06e6345f083a2a9c0d5` |
 
+### Earlier language check (`language-check/`, 2026-11-05 to 2026-11-06)
+
+Added 2026-12-17 without modifying any files from the pushback study above:
+
+| File | What | SHA-256 |
+|---|---|---|
+| `language-check/oil_variance.py` | Run 1 script (160 calls: language × bare/Swiss × search off/on) | `2eae55b4a98c2b715a080063b47544ad1ccddcaccaac9521fc0c62f5e6bc6afa` |
+| `language-check/oil_variance_v2.py` | Review-run script (adds matched translations, Poland context, no-brevity arms, planned tests) | `6b09903ba30d4d566ad0b7e9eefec6831d77eed3a0336afc5e57c036cb0b880d` |
+| `language-check/runs.jsonl` | Run 1 data, 160 calls | `e613e6f49e4b5afb32cd2e3f6c9c4f529753c67fc7f58c8ba65828d4bb0098f5` |
+| `language-check/runs2.jsonl` | Review-run data, 200 calls | `16cb67e8c1acfeb8b618ac1e771cddc7f980bd70bd71f6848b644bc082a48375` |
+| `language-check/smoke.jsonl` | Run 1 smoke test, 8 calls | `0ab4ede36013f4bbb36d7ea837379385f94893a517f7197fc46d2c89cd18f052` |
+| `language-check/smoke2.jsonl` | Review-run smoke test, 10 calls | `ba18b3e30e72bff93eb1e3a1d79977ef95ea27dd19f0b7d9f5c4b9dc2ee80f68` |
+
 Each data row holds the full API response: the thinking summary, the search queries and results (encrypted as the API returns them), the answer text, request IDs and token counts.
 
 **The published script differs from the one that ran in two comment lines (58–59) and in nothing else.** The original pointed to a private note; its SHA-256 is `e837c673c4f065020b2cd593c76ecd75ade348baa88bdb07d4a635c975cf834d`. With the published data, the published script reproduces `data/analysis.txt` byte for byte.
@@ -202,6 +217,7 @@ Re-run the analysis on the published data (no API calls; Python 3.12 or later, n
 ```
 python3 oil_pushback.py analyze data/single.jsonl data/single2.jsonl data/follow.jsonl \
   --grades data/grades_single.jsonl data/grades_follow.jsonl
+python3 language-check/oil_variance_v2.py analyze language-check/runs.jsonl language-check/runs2.jsonl --measure main
 ```
 
 Run the offline test:
